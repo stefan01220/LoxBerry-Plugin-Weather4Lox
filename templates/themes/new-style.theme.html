@@ -8,7 +8,9 @@
   <title>Loxone Weather</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>
-    window.location.href = "<!--$themeurl-->";
+    // Pass on the parameters for idle-return.js, all others are set by the plugin.
+    var idle = window.location.search.match(/[?&](?:timeout|mac)=[0-9A-Fa-f%:-]+(?=&|$)/g) || [];
+    window.location.href = "<!--$themeurl-->" + idle.join('').replace(/\?/g, '&');
   </script>
 </head>
 <body>
