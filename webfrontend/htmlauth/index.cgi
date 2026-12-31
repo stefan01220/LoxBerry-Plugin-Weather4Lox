@@ -183,12 +183,15 @@ if ($cgi->param('saveformdata3')) {
     my $mode_value = safe_name(scalar $cgi->param('mode'), '');
     my $iconset_value = safe_name(scalar $cgi->param('iconset'), 'naturalistic');
     my $themelang_value = safe_name(scalar $cgi->param('themelang'), 'en');
+    my $data_value = $cgi->param('themedata') // '';
+    $data_value = 'forecast' if $data_value !~ /\A(?:observations|both)\z/;
     $cfg->param("SERVER.EMU", $emu_value);
     $cfg->param("SERVER.EMUSTALE", $cgi->param('emustale') // '');
     $cfg->param("WEB.THEME", $theme_value);
     $cfg->param('WEB.MODE', $mode_value);
     $cfg->param("WEB.ICONSET", $iconset_value);
     $cfg->param("WEB.LANG", $themelang_value);
+    $cfg->param("WEB.DATA", $data_value);
 
     $cfg->save();
 
@@ -199,7 +202,8 @@ if ($cgi->param('saveformdata3')) {
     open(F,"<$lbptemplatedir/themes/new-style.theme.html");
     # Only expose the 'themeurl' variable to the template - no other package
     # scalars should be accessible via the <!--$varname--> substitution.
-    my %_tmpl = ( themeurl => "./$theme_value.theme.html?mode=$mode_value&iconset=$iconset_value&lang=$themelang_value" );
+    my %_tmpl = ( themeurl => "./$theme_value.theme.html?mode=$mode_value&iconset=$iconset_value&lang=$themelang_value"
+        . ($data_value eq 'forecast' ? '' : "&data=$data_value") );
     {
         while (<F>) {
             $_ =~ s/<!--\$(.*?)-->/
@@ -225,7 +229,8 @@ if ($cgi->param('saveformdata3')) {
     if ( $emu_value ) {
         system("$lbpbindir/cloudemu.sh enable > /dev/null 2>&1");
     } else {
-        system("$lbpbindir/cloudemu.sh disable > /dev/null 2>&1");
+        my $dnsmasq = ($cgi->param('emudnsmasq') // '') =~ /^(keep|remove)$/ ? "--$1-dnsmasq" : '';
+        system("$lbpbindir/cloudemu.sh disable $dnsmasq > /dev/null 2>&1");
     }
 
     save($message);
@@ -1079,6 +1084,20 @@ if ($form eq "1" || !$form) {
     my $checkdnsmasq = LoxBerry::System::plugindata('DNSmasq');
     if (ref($checkdnsmasq) eq 'HASH' && $checkdnsmasq->{PLUGINDB_TITLE}) {
         $template->param(EMUWARNING => $L{'SETTINGS.ERR_DNSMASQ_PLUGIN'}) if $template;
+    } elsif (-e "/etc/dnsmasq.d/$lbpplugindir.conf") {
+        # The emulator is enabled: ask on disabling if dnsmasq is removed as well.
+        my $entries = `$lbpbindir/cloudemu.sh dnsmasq-entries 2>/dev/null` // '';
+        $template->param( EMUDNSMASQ => $cgi->popup_menu(
+            -name    => 'emudnsmasq',
+            -id      => 'emudnsmasq',
+            -values  => ['remove', 'keep'],
+            -labels  => {
+                'remove' => $L{'SETTINGS.LABEL_EMUDNSMASQ_REMOVE'},
+                'keep'   => $L{'SETTINGS.LABEL_EMUDNSMASQ_KEEP'},
+            },
+            -default => $entries eq '' ? 'remove' : 'keep',
+        ));
+        $template->param( EMUDNSMASQENTRIES => $cgi->escapeHTML($entries) );
     }
     # Cloudweather Emu
     my @values = ('0', '1' );
@@ -1200,6 +1219,22 @@ if ($form eq "1" || !$form) {
         -default => $cfg->param('WEB.ICONSET'),
     );
     $template->param( ICONSET => $iconset );
+
+    # Forecast and/or recorded values (Deep Ocean only)
+    @values = ('forecast', 'both', 'observations');
+    %labels = (
+        'forecast' => $L{'SETTINGS.LABEL_THEMEDATA_FORECAST'},
+        'both' => $L{'SETTINGS.LABEL_THEMEDATA_BOTH'},
+        'observations' => $L{'SETTINGS.LABEL_THEMEDATA_OBSERVATIONS'},
+    );
+    my $themedata = $cgi->popup_menu(
+        -name    => 'themedata',
+        -id      => 'themedata',
+        -values  => \@values,
+        -labels  => \%labels,
+        -default => $cfg->param('WEB.DATA') || 'forecast',
+    );
+    $template->param( THEMEDATA => $themedata );
 
     # Theme LANG
     @values = ();
