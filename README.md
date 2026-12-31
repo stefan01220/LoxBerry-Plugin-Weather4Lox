@@ -363,14 +363,15 @@ two-column statistics and a swipeable hourly forecast. Controls have at least
 #### Return to the Loxone app
 
 If a page is opened from the Loxone app on a wall tablet, it stays open and keeps
-the screen on. With the optional URL parameters `timeout` (seconds without
-interaction, 10 to 86400) and `mac` (serial number of the Miniserver, 12 hex
-digits) the page then opens `loxone://ms?mac=...&loc=home`, the
-[URL scheme of the Loxone app](https://www.loxone.com/enen/kb/visualisation/):
+the screen on. With the optional URL parameter `timeout` (seconds without
+interaction, 10 to 86400) the page then opens the Loxone app with `loxone://`.
+If `mac` (serial number of the Miniserver, 12 hex digits) is given as well, it
+opens the start page of this Miniserver with `loxone://ms?mac=...&loc=home`, see
+the [URL scheme of the Loxone app](https://www.loxone.com/enen/kb/visualisation/):
 `http://loxberry/plugins/weather4lox/webpage.html?timeout=60&mac=504F94000000`.
 This works with `webpage.html`, all included new-style themes, and the air quality
 page, not with the classic themes. The Miniserver must already be saved in the
-app. Without valid values for both parameters nothing changes. Custom themes can
+app. Without a valid `timeout` nothing changes. Custom themes can
 use it with `<script src="idle-return.js" defer></script>`.
 
 The plugin automatically discovers these files in its theme selection.

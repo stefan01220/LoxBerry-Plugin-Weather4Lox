@@ -45,17 +45,24 @@ function runTests() {
     check(page.wait(30) === target, type + ': starts again with the next interaction');
   });
 
-  ['', '?lang=de', '?timeout=30', '?mac=504F94A1B2C3', '?timeout=&mac=504F94A1B2C3',
+  ['', '?lang=de', '?mac=504F94A1B2C3', '?timeout=&mac=504F94A1B2C3',
     '?timeout=9&mac=504F94A1B2C3', '?timeout=0&mac=504F94A1B2C3', '?timeout=-30&mac=504F94A1B2C3',
-    '?timeout=86401&mac=504F94A1B2C3', '?timeout=30s&mac=504F94A1B2C3', '?timeout=30&mac=504F94A1B2',
-    '?timeout=30&mac=504F94A1B2C3%26usr%3Dx', '?timeout=30&mac=https%3A%2F%2Fexample.com',
-    '?timeout=30&mac=javascript:alert(1)', '?mytimeout=30&mymac=504F94A1B2C3'].forEach(function(search) {
+    '?timeout=86401&mac=504F94A1B2C3', '?timeout=30s&mac=504F94A1B2C3', '?mytimeout=30&mymac=504F94A1B2C3'].forEach(function(search) {
     var page = openPage(search);
     check(Object.keys(page.listeners).length === 0 && page.wait(100000) === undefined, search + ': stays inactive');
   });
 
+  // Without a valid Miniserver the app opens where it was left, never anything else.
+  ['?timeout=30', '?timeout=30&mac=', '?timeout=30&mac=504F94A1B2',
+    '?timeout=30&mac=504F94A1B2C3%26usr%3Dx', '?timeout=30&mac=https%3A%2F%2Fexample.com',
+    '?timeout=30&mac=javascript:alert(1)'].forEach(function(search) {
+    var page = openPage(search);
+    check(page.wait(29) === undefined, search + ': not before the timeout');
+    check(page.wait(1) === 'loxone://', search + ': opens only the app');
+  });
+
   // webpage.html passes only these two parameters on to the theme.
-  [['', ''], ['?timeout=60&mac=504F94A1B2C3', '&timeout=60&mac=504F94A1B2C3'],
+  [['', ''], ['?timeout=60', '&timeout=60'], ['?timeout=60&mac=504F94A1B2C3', '&timeout=60&mac=504F94A1B2C3'],
     ['?mode=x&mac=50%3A4F%3A94%3AA1%3AB2%3AC3&lang=y&timeout=60', '&mac=50%3A4F%3A94%3AA1%3AB2%3AC3&timeout=60'],
     ['?timeout="><script>&mac=//example.com', '']].forEach(function(entry) {
     var page = { location: { search: entry[0] } };

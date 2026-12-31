@@ -19,7 +19,7 @@ class IdleReturnTest(unittest.TestCase):
         driver = "var idleSource = " + json.dumps((HTML / "idle-return.js").read_text()) + ";\n"
         driver += "var redirectSource = " + json.dumps(redirect) + ";\n"
         driver += (ROOT / "tests/idle_return.js").read_text()
-        self.assertEqual(run_javascript(driver), 57)
+        self.assertEqual(run_javascript(driver), 65)
 
 
 if __name__ == "__main__":
